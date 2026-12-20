@@ -1,0 +1,1 @@
+Inter font dosyalarını bu klasöre ekleyin. Tüm TTF/OTF ağırlıkları yüklenir.\n
