@@ -323,6 +323,9 @@ class BusinessDevice(ProDevice):
         self.connection_badge.setStyleSheet(
             "color:#86868b;background:#f1f1f3;padding:6px 10px;border-radius:12px;font-size:11px;font-weight:650;"
         )
+        self.connection_icon = QLabel()
+        self.connection_icon.setFixedSize(22, 22)
+        top.addWidget(self.connection_icon)
         top.addWidget(self.connection_badge)
         layout.addLayout(top)
 
@@ -625,6 +628,7 @@ class BusinessDevice(ProDevice):
             "Çevrimdışı" if device.status == "offline" else "Bağlı değil"
         )
         color = "#248a3d" if active else "#b7791f" if device.status == "unauthorized" else "#86868b"
+        self.connection_icon.setPixmap(app_icon("auth" if active else "noauth").pixmap(22, 22))
         self.connection_badge.setText(status_text)
         self.connection_badge.setStyleSheet(
             f"color:{color};background:#f1f1f3;padding:6px 10px;border-radius:12px;font-size:11px;font-weight:650;"
@@ -652,6 +656,7 @@ class BusinessDevice(ProDevice):
         self.selected = None
         self.device_name.setText("Cihaz bulunamadı")
         self.device_serial.setText(message)
+        self.connection_icon.setPixmap(app_icon("notavab").pixmap(22, 22))
         self.connection_badge.setText("Bağlantı yok")
         self.connection_badge.setStyleSheet(
             "color:#86868b;background:#f1f1f3;padding:6px 10px;border-radius:12px;font-size:11px;font-weight:650;"
