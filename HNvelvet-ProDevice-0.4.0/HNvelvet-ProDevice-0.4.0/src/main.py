@@ -336,7 +336,7 @@ class BusinessDevice(ProDevice):
 
         self.power_btn = QPushButton("Güç seçenekleri")
         self.power_btn.setObjectName("secondary")
-        self.power_btn.setIcon(app_icon("power"))
+        self.power_btn.setIcon(app_icon("power-menu"))
         self.power_btn.clicked.connect(self.power_menu)
         title_row.addWidget(self.power_btn, 0, Qt.AlignRight | Qt.AlignVCenter)
 
