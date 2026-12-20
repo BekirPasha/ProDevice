@@ -1,27 +1,41 @@
-# HNvelvet ProDevice 0.4.0 — Business UI preview
+# HNvelvet ProDevice 0.5.0
 
-Windows / Python 3.10+ / Android Platform Tools (ADB).
+Windows masaüstünde çalışan, ADB üzerinden Android cihazlarını yerel olarak görüntülemek ve yönetmek için hazırlanmış bir Python / PySide6 uygulaması.
+
+## Kurulum
 
 1. ZIP dosyasını tamamen çıkarın.
-2. Python 3.10 veya üstünü kurun (py launcher dahil).
-3. Android platform-tools içindeki adb.exe ve ilgili DLL dosyalarını uygulama klasörüne koyun veya platform-tools klasörünü PATH'e ekleyin.
-4. run.bat dosyasını açın. İlk çalıştırmada internet gerekir (PySide6).
-5. Telefonda USB hata ayıklamayı açıp bağlantıyı onaylayın.
+2. Python 3.10 veya üstünü kurun (Windows Python Launcher / `py` komutu etkin olmalıdır).
+3. Android Platform Tools içindeki `adb.exe` dosyasını uygulama klasörüne koyun veya Platform Tools klasörünü PATH'e ekleyin.
+4. `run.bat` dosyasını çalıştırın. İlk çalıştırmada PySide6 kurulumu için internet gerekir.
+5. Telefonda USB hata ayıklamayı etkinleştirin ve Android'in gösterdiği bilgisayar yetkilendirme penceresini onaylayın.
 
 ## Arayüz
-Referanstaki üç sütunlu cihaz yönetimi düzeninden esinlenen açık arayüz.
-HNvelvet markası ve yüklenen SVG ikonları kullanılır. Apple Business ile bağlantılı değildir.
-Bazı menü ikonları geçici olarak aynı SVG'yi kullanır.
-Inter fontlarını fonts klasörüne ekleyebilirsiniz; yoksa Segoe UI kullanılır.
 
-## Güç seçenekleri
-Yalnızca bağlı ve yetkilendirilmiş cihazda, kullanıcı onayından sonra çalışır.
-Yeniden başlat, bootloader, recovery, kapat ve uyku seçenekleri bulunur.
-Cihazın izinlerine ve üreticisine göre bazı komutlar desteklenmeyebilir.
-Uyku, Android KEYCODE_SLEEP gönderir; güvenli kilit ekranına geçiş cihaz ayarlarına bağlıdır.
-Fastboot/recovery işlemleri veri silme işlemi değildir; bu modlarda ek işlem yapılmaz.
+Üç sütunlu, sade ve açık renkli kurumsal cihaz yönetimi arayüzü kullanır. Yerleşim ve görsel dil Apple Business'tan esinlenmiştir; uygulama Apple ile bağlantılı değildir. ProDevice'in amacı Android aygıtlarını ADB üzerinden yönetmektir.
 
-## Raporlar
-0.3.0 sürümündeki yerel teknik raporlar korunmuştur. RAW TXT, düzenli TXT ve PDF.
-Özel uygulama verileri, e-posta içerikleri ve parolalar toplanmaz.
-Bu sürüm bir prototiptir; Python sözdizimi kontrol edildi, gerçek cihazda çalıştırılarak test edilmedi.
+Inter font ailesi `fonts/` klasörüne eklendiğinde yüklenir. Font bulunamazsa Windows'ta Segoe UI kullanılır.
+
+## SVG ikonları
+
+Arayüz `icons/` klasöründeki SVG kaynaklarını kullanır. Menü ikonları ve güç işlemleri için ayrı dosyalar bulunur. Güç işlemlerinin ikon renkleri:
+- Yeniden başlat: mavi
+- Kapat: kırmızı
+- Uyku: sarı
+- Fastboot ve Recovery: siyah
+
+## Cihaz işlemleri
+
+Cihaz listesi düzenli aralıklarla yenilenir. Bağlı cihaz seçildikten sonra cihaz ayrıntıları görüntülenebilir. Güç işlemleri yalnızca bağlı ve ADB tarafından yetkilendirilmiş cihazda, kullanıcı onayı alındıktan sonra gönderilir. Üreticiye ve Android sürümüne göre bazı komutlar desteklenmeyebilir.
+
+Fastboot veya Recovery moduna yeniden başlatma yalnızca mod değişikliği komutudur; bu uygulama bu modlarda ek işlem veya veri silme yapmaz.
+
+## Yerel raporlar
+
+Raporlar RAW TXT, düzenli TXT veya PDF olarak dışa aktarılabilir. İçerik; cihaz/build bilgilerini, temel bellek ve depolama özetini ve kullanıcı tarafından yüklenmiş paket adlarını kapsar.
+
+E-posta içerikleri, mesajlar, kişiler, parolalar, oturum belirteçleri veya uygulamaların özel verileri alınmaz. Raporlar sunucuya gönderilmez; kullanıcının seçtiği yerel dosyaya kaydedilir.
+
+## Durum
+
+Bu sürüm geliştirme sürümüdür. Gerçek Android cihazlarla tüm üretici/Android kombinasyonlarında uçtan uca test edildiği iddia edilmez. Herhangi bir raporu paylaşmadan önce içeriğini kontrol edin.
