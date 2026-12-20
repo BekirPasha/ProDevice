@@ -296,6 +296,8 @@ class BusinessDevice(ProDevice):
         self.other_page = self.make_other_page()
         self.stack.addWidget(self.overview)
         self.stack.addWidget(self.other_page)
+        self.focus_page = self.make_focus_page()
+        self.stack.addWidget(self.focus_page)
 
         root.addWidget(self.sidebar)
         root.addWidget(self.devicepane)
@@ -443,6 +445,7 @@ class BusinessDevice(ProDevice):
                         child.widget().deleteLater()
 
     def navigate(self, name):
+        self.devicepane.show()
         self.current_page = name
         for nav_name, button in self.nav_buttons.items():
             selected = nav_name == name
@@ -590,9 +593,22 @@ class BusinessDevice(ProDevice):
                 status = "Çevrimdışı"
             else:
                 status = "Bağlı değil"
-            item = QListWidgetItem(f"{device.model}\n{status}  ·  {device.serial}")
+            item = QListWidgetItem(f"{self.display_name(device)}\n{status}  ·  {device.serial}")
             item.setData(Qt.UserRole, device.serial)
             self.device_list.addItem(item)
+            row = QWidget()
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(8, 2, 4, 2)
+            label = QLabel(item.text())
+            label.setWordWrap(True)
+            row_layout.addWidget(label, 1)
+            more = QPushButton("⋯")
+            more.setFixedWidth(32)
+            more.setToolTip("Cihaz seçenekleri")
+            more.clicked.connect(lambda checked=False, d=device, b=more: self.device_menu(d, b))
+            row_layout.addWidget(more)
+            item.setSizeHint(row.sizeHint())
+            self.device_list.setItemWidget(item, row)
             if device.serial == current_serial:
                 self.device_list.setCurrentItem(item)
         self.device_list.blockSignals(False)
@@ -654,6 +670,128 @@ class BusinessDevice(ProDevice):
         for index in range(self.device_list.count()):
             item = self.device_list.item(index)
             item.setHidden(value not in item.text().casefold())
+
+
+    def display_name(self, device):
+        return self.state.get("device_names", {}).get(device.serial, device.model)
+
+    def device_menu(self, device, button):
+        menu = QMenu(self)
+        focus = menu.addAction("Odak")
+        rename = menu.addAction("İsim değiştir")
+        remove = menu.addAction("Sil")
+        chosen = menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
+        if chosen == focus:
+            self.selected = device
+            self.update_details(device)
+            self.focus_device()
+        elif chosen == rename:
+            name, ok = QInputDialog.getText(self, "İsim değiştir", "Cihaz adı:", text=self.display_name(device))
+            if ok and name.strip():
+                self.state.setdefault("device_names", {})[device.serial] = name.strip()
+                write_state(self.state)
+                self.populate_device_list()
+                if self.selected:
+                    self.update_details(self.selected)
+        elif chosen == remove:
+            answer = QMessageBox.question(self, "Cihaz kaydını sil",
+                "Bu cihazın yerel kaydı silinsin mi? Telefonda veri silinmez. Bağlıysa yeniden listelenebilir.",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            if answer == QMessageBox.Yes:
+                self.state.get("known_devices", {}).pop(device.serial, None)
+                self.state.get("device_names", {}).pop(device.serial, None)
+                write_state(self.state)
+                self.refresh_devices()
+
+    def make_focus_page(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(32, 28, 32, 24)
+        layout.setSpacing(14)
+        top = QHBoxLayout()
+        back = QPushButton("‹  Geri")
+        back.setObjectName("secondary")
+        back.clicked.connect(lambda: self.navigate("Cihazlar"))
+        top.addWidget(back)
+        top.addStretch()
+        layout.addLayout(top)
+        self.focus_title = QLabel("Odak")
+        self.focus_title.setObjectName("pageTitle")
+        layout.addWidget(self.focus_title)
+        self.focus_status = QLabel()
+        self.focus_status.setObjectName("muted")
+        layout.addWidget(self.focus_status)
+        card, body = make_card("Cihaz işlemleri")
+        grid = QGridLayout()
+        for i, name in enumerate(("Temproot", "BROM", "Preloader", "Tanılama")):
+            button = QPushButton(name)
+            button.setObjectName("secondary")
+            button.clicked.connect(lambda checked=False, n=name: self.focus_action(n))
+            grid.addWidget(button, i // 2, i % 2)
+        body.addLayout(grid)
+        layout.addWidget(card)
+        self.focus_log = QPlainTextEdit()
+        self.focus_log.setReadOnly(True)
+        layout.addWidget(self.focus_log, 1)
+        row = QHBoxLayout()
+        self.adb_input = QLineEdit()
+        self.adb_input.setPlaceholderText("adb komutu gönder...")
+        self.adb_input.returnPressed.connect(self.send_focus_command)
+        row.addWidget(self.adb_input, 1)
+        send = QPushButton("Gönder")
+        send.setObjectName("primary")
+        send.clicked.connect(self.send_focus_command)
+        row.addWidget(send)
+        layout.addLayout(row)
+        return page
+
+    def focus_device(self):
+        if not self.selected:
+            return
+        self.devicepane.hide()
+        self.stack.setCurrentWidget(self.focus_page)
+        self.focus_title.setText(self.display_name(self.selected))
+        self.focus_status.setText("Odak  ·  " + self.selected.serial)
+        self.focus_log.clear()
+
+    def send_focus_command(self):
+        import shlex
+        d = self.selected
+        if not d or d.status != "device":
+            self.focus_log.appendPlainText("Yetkilendirilmiş ADB bağlantısı gerekli.")
+            return
+        command = self.adb_input.text().strip()
+        if not command:
+            return
+        try:
+            args = shlex.split(command)
+            if args and args[0].lower() in ("adb", "adb.exe"):
+                args.pop(0)
+            if not args:
+                return
+            self.focus_log.appendPlainText("> " + command)
+            output = run_adb(args, d.serial, timeout=20)
+            self.focus_log.appendPlainText(output or "(çıktı yok)")
+        except Exception as error:
+            self.focus_log.appendPlainText("Hata: " + str(error))
+        self.adb_input.clear()
+
+    def focus_action(self, name):
+        d = self.selected
+        if not d or d.status != "device":
+            QMessageBox.information(self, "Bağlantı gerekli", "Yetkilendirilmiş bir cihaz bağlayın.")
+            return
+        if name == "Tanılama":
+            try:
+                run_adb(["shell", "am", "start", "-a", "android.settings.DEVICE_INFO_SETTINGS"], d.serial)
+                self.focus_log.appendPlainText("Hakkında ekranı açıldı. Tanılama menüsünün erişimi üreticiye göre değişir.")
+            except Exception as error:
+                QMessageBox.warning(self, "Tanılama", str(error))
+            return
+        QMessageBox.information(self, name,
+            name + " için bu sürümde doğrulanmış bir cihaz uyumluluk profili yok. "
+            "ADB tek başına bu modu garanti edemez. Cihaz modeline uygun resmi servis belgelerini kontrol edin. "
+            "Uyumsuz araçlar cihazın açılmamasına veya veri kaybına neden olabilir.")
 
     def power_menu(self):
         device = self.selected
