@@ -338,7 +338,7 @@ class BusinessDevice(ProDevice):
 
         self.power_btn = QPushButton("Güç seçenekleri")
         self.power_btn.setObjectName("secondary")
-        self.power_btn.setIcon(app_icon("power-menu"))
+        self.power_btn.setIcon(app_icon("power"))
         self.power_btn.clicked.connect(self.power_menu)
         title_row.addWidget(self.power_btn, 0, Qt.AlignRight | Qt.AlignVCenter)
 
@@ -617,7 +617,7 @@ class BusinessDevice(ProDevice):
             self.device_list.setCurrentRow(0)
 
     def update_details(self, device):
-        self.device_name.setText(device.model)
+        self.device_name.setText(self.display_name(device))
         self.device_serial.setText(f"{device.serial}  ·  {device.manufacturer}")
         active = device.status == "device"
         status_text = "Bağlı" if active else (
@@ -752,6 +752,7 @@ class BusinessDevice(ProDevice):
         self.stack.setCurrentWidget(self.focus_page)
         self.focus_title.setText(self.display_name(self.selected))
         self.focus_status.setText("Odak  ·  " + self.selected.serial)
+        self.focus_status.setToolTip("Seçili cihazın yerel çalışma alanı")
         self.focus_log.clear()
 
     def send_focus_command(self):
