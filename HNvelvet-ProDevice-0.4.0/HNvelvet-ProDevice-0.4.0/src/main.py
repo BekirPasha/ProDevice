@@ -428,6 +428,8 @@ class BusinessDevice(ProDevice):
         return scroll
 
     def clear_other_content(self):
+        if hasattr(self, "telemetry_page_button"):
+            delattr(self, "telemetry_page_button")
         while self.other_layout.count() > 2:
             item = self.other_layout.takeAt(2)
             widget = item.widget()
@@ -644,6 +646,8 @@ class BusinessDevice(ProDevice):
             label.setText("—")
         self.report_btn.setEnabled(False)
         self.power_btn.setEnabled(False)
+        if hasattr(self, "telemetry_page_button"):
+            self.telemetry_page_button.setEnabled(False)
 
     def filter_devices(self, text):
         value = text.casefold().strip()
