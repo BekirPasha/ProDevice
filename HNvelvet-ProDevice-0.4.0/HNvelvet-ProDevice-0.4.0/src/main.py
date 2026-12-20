@@ -778,20 +778,37 @@ class BusinessDevice(ProDevice):
 
     def focus_action(self, name):
         d = self.selected
-        if not d or d.status != "device":
-            QMessageBox.information(self, "Bağlantı gerekli", "Yetkilendirilmiş bir cihaz bağlayın.")
+        if not d:
             return
         if name == "Tanılama":
+            if d.status != "device":
+                self.focus_log.appendPlainText("Tanılama için yetkilendirilmiş ADB bağlantısı gerekli.")
+                return
             try:
                 run_adb(["shell", "am", "start", "-a", "android.settings.DEVICE_INFO_SETTINGS"], d.serial)
-                self.focus_log.appendPlainText("Hakkında ekranı açıldı. Tanılama menüsünün erişimi üreticiye göre değişir.")
+                self.focus_log.appendPlainText("Hakkında ekranı açıldı. Kernel sürümü menüsü üreticiye göre değişir.")
             except Exception as error:
-                QMessageBox.warning(self, "Tanılama", str(error))
+                self.show_focus_help(name, str(error))
             return
-        QMessageBox.information(self, name,
-            name + " için bu sürümde doğrulanmış bir cihaz uyumluluk profili yok. "
-            "ADB tek başına bu modu garanti edemez. Cihaz modeline uygun resmi servis belgelerini kontrol edin. "
-            "Uyumsuz araçlar cihazın açılmamasına veya veri kaybına neden olabilir.")
+        self.show_focus_help(name)
+
+    def show_focus_help(self, name, error=""):
+        descriptions = {
+            "Temproot": "Geçici root desteği cihaz modeline, yazılıma ve güvenlik yamasına bağlıdır. Bu sürümde doğrulanmış bir profil yok; otomatik işlem yapılmadı.",
+            "BROM": "BROM, bazı MediaTek cihazlarda bulunan bir önyükleme modudur. ADB bağlantısı bu modu garanti etmez. Cihazın resmi servis belgelerindeki modele özel yöntemi kontrol edin.",
+            "Preloader": "Preloader modu MediaTek cihazlarda modele göre değişir. ADB ile bu moda geçiş garanti edilemez. Üreticinin modele özel servis belgelerini kontrol edin.",
+            "Tanılama": "Ayarlar > Telefon hakkında bölümünü açın. Kernel sürümüne dokununca açılan menü bazı üretici yazılımlarında bulunur; menü adı ve erişimi değişebilir."
+        }
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle(name + " · Yardım")
+        dialog.setIcon(QMessageBox.Information)
+        dialog.setText(descriptions.get(name, "Bu işlem için doğrulanmış bir profil yok."))
+        dialog.setInformativeText(
+            "Uyumsuz servis araçları veri kaybına veya cihazın açılmamasına yol açabilir. "
+            "Bu sürüm otomatik root, BROM veya Preloader işlemi uygulamaz."
+            + ("\\n\\nHata: " + error if error else "")
+        )
+        dialog.exec()
 
     def power_menu(self):
         device = self.selected
